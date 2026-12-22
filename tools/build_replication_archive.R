@@ -29,10 +29,15 @@ build_archive <- function() {
   files <- trimws(readLines(manifest_path, warn = FALSE))
   files <- files[nzchar(files) & !startsWith(files, '#')]
   if (!length(files) || anyDuplicated(files)) stop('Allowlist must contain unique explicit file paths')
+  # The published grid and synthetic inputs are the only data files ever archived.
+  public_data <- c('data/processed_data/driver_panel_grid_published.csv',
+                   'data/raw_data/riders_synthetic.csv',
+                   paste0('data/raw_data/', rep(c('anagr', 'azien', 'contr'), each = 2),
+                          '_synthetic', c('.dta', '.csv')))
   required <- c('README.md', 'README.pdf', 'LICENSE', 'Makefile', 'setup.R',
                 'renv.lock', 'code/lib/apm_source.R', 'config/paper.R',
                 'vendor/apm_source.json', 'vendor/README.md',
-                'vendor/apm_0.1.0.tar.gz', 'data/processed_data/driver_panel_grid.csv',
+                'vendor/apm_0.1.0.tar.gz', public_data,
                 'data/processed_data/README.md',
                 'tools/public_files.txt', 'tools/build_replication_archive.R', 'tools/readme_pdf.lua')
   missing <- setdiff(required, files)
@@ -46,10 +51,9 @@ build_archive <- function() {
   for (path in source_files) {
     regular(path)
     if (any(startsWith(strsplit(path, '/', fixed = TRUE)[[1]], '.'))) stop('Hidden/private path forbidden: ', path)
-    if (startsWith(path, 'data/') && !path %in% c(data_docs, 'data/processed_data/driver_panel_grid.csv')) stop('Unapproved data path: ', path)
-    if (grepl('\\.csv$', path, ignore.case = TRUE) && startsWith(path, 'data/') && path != 'data/processed_data/driver_panel_grid.csv') stop('Unapproved data CSV: ', path)
+    if (startsWith(path, 'data/') && !path %in% c(data_docs, public_data)) stop('Unapproved data path: ', path)
     allowed <- path %in% c('README.md', 'README.pdf', 'LICENSE', 'Makefile', 'setup.R', 'renv.lock') ||
-      path %in% c(data_docs, 'data/processed_data/driver_panel_grid.csv', 'vendor/apm_0.1.0.tar.gz') ||
+      path %in% c(data_docs, public_data, 'vendor/apm_0.1.0.tar.gz') ||
       grepl('^(code/(data|analysis|reporting|lib)/[^/]+[.]R|code/jobs/[^/]+[.]sh|code/slurm/[^/]+[.]slurm|config/paper[.]R|vendor/(README[.]md|apm_source[.]json)|tools/(public_files[.]txt|build_replication_archive[.]R|readme_pdf[.]lua))$', path)
     if (!allowed) stop('Path outside approved package namespaces: ', path)
   }

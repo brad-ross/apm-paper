@@ -1,11 +1,10 @@
-# Figure 1a's public input contains rectangle bounds only, never driver records.
+# The Figure 1a grid contains rectangle bounds only, never driver records.
 driver_grid_columns <- c("xmin", "xmax", "ymin", "ymax")
 
 validate_driver_panel_grid <- function(grid) {
   invalid <- function(reason) {
     stop("Invalid Figure 1a plotting grid: ", reason,
-         ". Restore the supplied data/processed_data/driver_panel_grid.csv; ",
-         "public rendering does not regenerate it from private records.",
+         ". Rebuild it with make figure_1a.",
          call. = FALSE)
   }
   if (!identical(names(grid), driver_grid_columns)) {

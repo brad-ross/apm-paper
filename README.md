@@ -1,16 +1,16 @@
 ## Overview
 
-This package reproduces the empirical results from [“Estimating Counterfactual Matrix Means with Short Panel Data”](https://arxiv.org/abs/2312.07520) by Lihua Lei and Brad Ross using the Veneto Workers Histories (VWH) employment dataset and driver behavior data from *Road Pricing Under Heterogeneity* by Ater, Ross, Shany and Vasserman. The VWH analysis groups similar firms, evaluates predictions of wages withheld from estimation, and estimates how much of the average wage differences between provinces can be attributed to province effects. The programs produce the figures, tables, and numerical results used in Figure 1b, Section 5, and Appendix G.
+This package reproduces the empirical results from [“Estimating Counterfactual Matrix Means with Short Panel Data”](https://arxiv.org/abs/2312.07520) by Lihua Lei and Brad Ross using the Veneto Workers Histories (VWH) employment dataset and driver behavior data from *Road Pricing Under Heterogeneity* by Ater, Ross, Shany and Vasserman. The VWH analysis groups similar firms, evaluates predictions of wages withheld from estimation, and estimates how much of the average wage differences between provinces can be attributed to province effects. The scripts produce the figures, tables, and numerical results used in Figure 1b, Section 5, and Appendix G.
 
-Replication has two parts. The VWH analysis requires data obtained separately from the provider and runs with `make vwh-all`. Figure 1a uses the supplied public plotting data and runs with `make figure_1a`; the underlying driver microdata are not needed. Both commands install the required R packages before computation. The sections below describe the data inputs, computing requirements, and execution steps. With the resource allocations reported below, the full analysis takes approximately 10 hours, excluding software installation and queue time.
+Replication has two parts. The VWH analysis runs with `make vwh-all` and requires data obtained separately from the provider. Figure 1a runs with `make figure_1a`. Because neither the VWH records nor the driver records can be distributed, the package supplies synthetic versions of both. The same scripts run on the real or synthetic data: `make vwh-all VWH_DATA=synthetic` runs the complete VWH analysis on synthetic records if the VWH data are not available, and `make figure_1a` uses synthetic driver records by default. The synthetic driver records reproduce Figure 1a exactly, while the synthetic VWH results differ from those in the paper. The commands install the required R packages before computation. The sections below describe the data inputs, computing requirements, and execution steps. With the resource allocations reported below, the full analysis takes approximately 10 hours on the real data and 5 minutes on the synthetic data, excluding software installation and queue time.
 
 ## Data Availability and Provenance Statements
 
 ### Rights and availability
 
-The public package excludes raw, converted, and derived VWH records. Access to the source data requires permission from Fondazione Rodolfo Debenedetti (FRDB), as described below. Permission is typically granted to economics researchers; see for example [Kline, Saggio, Solvsten (2020)](https://doi.org/10.3982/ECTA16410), also published in Econometrica.
+The public package excludes raw, converted, and derived VWH records and supplies synthetic records in their place. Access to the source data requires permission from Fondazione Rodolfo Debenedetti (FRDB), as described below. Permission is typically granted to economics researchers; see for example [Kline, Saggio, Solvsten (2020)](https://doi.org/10.3982/ECTA16410), also published in Econometrica.
 
-The individual driver records underlying Figure 1a cannot be shared. We instead distribute the numerical plotting grid needed to reproduce that figure. These driver data are not used elsewhere in the analysis.
+The individual driver records underlying Figure 1a cannot be shared. We instead distribute the numerical plotting grid for that figure and synthetic driver records constructed from it. These driver data are not used elsewhere in the analysis.
 
 ### Veneto Workers Histories (VWH)
 
@@ -18,15 +18,43 @@ VWH is derived from Italian social security (INPS) records covering people who e
 
 The underlying VWH records cannot be distributed with this package. Researchers wishing to replicate the analysis should request access through the [Fondazione Rodolfo Debenedetti (FRDB) VWH access page](https://www.frdb.org/en/dati/dati-inps-carriere-lavorative-in-veneto/). Specifically, researchers should follow the instructions under the "Access to the data" section at the bottom of the page: fill out and sign the [FRDB VWH data access form](https://www.frdb.org/wp-content/uploads/2015/03/Access-to-VWH-dataset-1.pdf) and email it to [info@frdb.org](mailto:info@frdb.org). In our experience, once we submitted our signed form via email along with an explanation of who we were and why we wanted to use the data, the request was approved within a few days.
 
+For convenience, below is a template email that replicators may adapt when submitting the signed form:
+
+> **To:** info@frdb.org  
+> **Subject:** Request for Access to the Veneto Workers Histories (VWH) Dataset
+>
+> To whom it may concern,
+>
+> I am a [position/title] in [department] at [institution]. I am writing to request access to the Veneto Workers Histories (VWH) dataset for academic research purposes—specifically, to replicate the empirical analysis in "Estimating Counterfactual Matrix Means with Short Panel Data" by Lihua Lei and Brad Ross.
+>
+> I have attached the completed and signed VWH data access agreement form, and I agree to abide by all terms of use, including not redistributing the data and properly citing the dataset.
+>
+> Thank you very much for your time and assistance.
+>
+> Best regards,  
+> [Your Name]  
+> [Your Title / Affiliation]  
+> [Optional: Link to institutional profile or webpage]
+
 Obtain `contr.dta` (job spells), `anagr.dta` (worker demographics) and `azien.dta` (employer information), and place them in `data/raw_data/`. The conversion stage described below reads these files directly; Stata is not needed.
 
 ### Driver data and Figure 1a
 
-The private source file is `riders.csv`. It cannot be shared, including with the replication team. Only the approved aggregate plotting input, `driver_panel_grid.csv`, is supplied. The raw records are used solely to construct Figure 1a and are not inputs to the VWH analysis.
+The private source file is `riders.csv`. It cannot be shared, including with the replication team. The package supplies the approved aggregate plotting grid, `driver_panel_grid_published.csv`, and synthetic driver records, `riders_synthetic.csv`. The raw records are used solely to construct Figure 1a and are not inputs to the VWH analysis.
 
 The driver data come from *Road Pricing Under Heterogeneity* by Ater, Ross, Shany and Vasserman. See that paper for details about the driver data. The underlying private records are unavailable through this package.
 
-The grid contains anonymous cohort rectangles with at least 100 drivers per cohort. Its columns and construction are documented in [data/processed_data/README.md](data/processed_data/README.md). The plotting program reads this grid directly. A separate preparation program constructs it from the private records.
+The grid contains anonymous cohort rectangles with at least 100 drivers per cohort. Its columns and construction are documented in [data/processed_data/README.md](data/processed_data/README.md). A preparation script constructs the grid from the real or synthetic driver records and checks that it matches the published grid. The plotting script then reads the constructed grid.
+
+### Synthetic data
+
+The synthetic files are stored in `data/raw_data/` beside the locations of the real files and carry the suffix `_synthetic`. They allow all scripts to be run without access to the restricted data. The scripts that generate them never read the real records. Both use the package seed, and `make synthetic-data` regenerates the supplied files.
+
+**Driver records.** `code/data/generate_synthetic_drivers.R` constructs `riders_synthetic.csv` from the published grid. Each rectangle in the grid gives a cohort's entry week, treatment week, and number of drivers, and the script creates one record with an invented identifier for each of the resulting 7,716 drivers. The file contains only these drivers, who are the ones shown in the figure, and only the three variables used by the preparation script: driver identifier, entry week, and treatment week. The synthetic records reproduce Figure 1a by construction. They therefore verify that the scripts run but do not independently verify the figure, and they reveal nothing about individual drivers beyond the published grid.
+
+**VWH records.** `code/data/generate_synthetic_vwh.R` simulates `anagr_synthetic.dta`, `azien_synthetic.dta`, and `contr_synthetic.dta` from a two-factor model of log wages. The model's parameters are chosen arbitrarily. The files contain only the variables that the scripts read, with the same names and storage types as in the originals. CSV copies with the same contents are supplied in a non-proprietary format, per the [Econometric Society's replication package requirements](https://www.econometricsociety.org/publications/es-data-editor-website/data-and-code-availability-policy).
+
+The simulated sample is deliberately small so that the complete analysis runs quickly. It contains 189 Veneto firms and 21 cohorts of 80 workers, just above the minimum cohort size of 75. Each worker has ten employers so that cohorts remain large enough for every firm cluster count from 1 to 25, and wages contain little idiosyncratic noise so that standard errors remain moderate in this small sample. A few additional records are included that the sample restrictions must drop. All scripts, settings, bootstrap draws, and resource requests are the same as for the real data. The synthetic data generate every output of the VWH analysis, but the resulting figures, tables, and numbers are not designed to resemble those in the paper and should not be interpreted as empirical findings.
 
 ## Dataset List
 
@@ -38,7 +66,11 @@ Paths below are relative to `DATA_PATH`, which defaults to `data/`.
 | `raw_data/azien.dta` | VWH firm registry | Obtain from provider |
 | `raw_data/contr.dta` | VWH employment/contribution records | Obtain from provider |
 | `raw_data/riders.csv` | Individual driver records | Not provided |
-| `processed_data/driver_panel_grid.csv` | Figure 1a rectangle coordinates | Provided |
+| `raw_data/anagr_synthetic.dta` (and `.csv`) | Synthetic worker registry | Provided |
+| `raw_data/azien_synthetic.dta` (and `.csv`) | Synthetic firm registry | Provided |
+| `raw_data/contr_synthetic.dta` (and `.csv`) | Synthetic employment/contribution records | Provided |
+| `raw_data/riders_synthetic.csv` | Synthetic driver records | Provided |
+| `processed_data/driver_panel_grid_published.csv` | Figure 1a rectangle coordinates | Provided |
 
 The converted and derived VWH files must not be redistributed without permission. The driver-grid codebook is included. Request documentation for the original VWH files from the provider. See [data/raw_data/README.md](data/raw_data/README.md) for the conversion encoding and input-field notes.
 
@@ -56,14 +88,11 @@ setup
   |                           |
   |                           +--> decomposition --> decomp_reports
   |
-  +--> figure_1a  <-- supplied driver_panel_grid.csv
-
-Optional private preparation (requires riders.csv):
-setup --> figure_1a_data_prep --> driver_panel_grid.csv --> figure_1a
+  +--> figure_1a_data_prep --> figure_1a
 ```
-`make vwh-all` runs the VWH branch, and `make figure_1a` renders the driver figure from the supplied grid. Make automatically runs the required stages in dependency order; individual scripts do not need to be run manually. It skips completed stages according to the completion and rerun rules below. Local execution is sequential. The Slurm submission commands use the same graph and queue jobs with dependencies, allowing independent branches to run concurrently.
+`make vwh-all` runs the VWH branch, and `make figure_1a` prepares the grid and renders the driver figure. The figure is the same for real and synthetic data. Make automatically runs the required stages in dependency order; individual scripts do not need to be run manually. It skips completed stages according to the completion and rerun rules below. Local execution is sequential. The Slurm submission commands follow the same stage order and queue jobs with dependencies, allowing independent branches to run concurrently.
 
-The private preparation branch is used only by `make private-figure` or `make figure_1a_data_prep`. An existing grid skips preparation unless explicitly forced. Public Figure 1a replication does not require private preparation or access to `riders.csv`.
+`VWH_DATA` and `DRIVER_DATA` select the `real` or `synthetic` inputs. The defaults are `VWH_DATA=real` and `DRIVER_DATA=synthetic`.
 
 ### Stage descriptions and code
 
@@ -71,7 +100,7 @@ Stage names below are Make targets. Each stage runs through a shell script in `c
 
 **Setup.** `setup.R` installs the dependencies in `renv.lock` and the specified APM source package into `.replication/library/` (or `REPLICATION_LIBRARY` if set). Downloaded APM source is saved as `vendor/apm_0.1.0.tar.gz`. Make invokes setup automatically before running computation.
 
-**Conversion (`conversion`).** `code/data/raw_vwh_dta_to_parquet.R` reads the three raw VWH Stata files and writes `workers.parquet`, `firms.parquet`, and `earnings.parquet` in `data/raw_data/`. The remaining VWH stages read these converted files rather than the Stata originals.
+**Conversion (`conversion`).** `code/data/raw_vwh_dta_to_parquet.R` reads the three raw VWH files and writes `workers.parquet`, `firms.parquet`, and `earnings.parquet` in `data/raw_data/`. With `VWH_DATA=synthetic`, the names of these files and of the files written by panel construction end in `_synthetic`. For each input, the script reads the Stata file if it is present and otherwise a CSV file with the same name and variables, for example `contr.csv` in place of `contr.dta`. The remaining VWH stages read the converted files rather than the originals.
 
 **Panel construction (`panels`).** `code/data/construct_clustered_panels.R` reads the converted employment and firm records and writes two files in `data/processed_data/`: `firm_clusters_start_year=1998_end_year=2001_year_cluster_size=2.parquet` and `panels_with_clustered_outcomes_start_year=1998_end_year=2001_year_cluster_size=2_max_rank=2.parquet` with the default settings.
 
@@ -89,15 +118,15 @@ In the semi-synthetic simulation study of Section 5.2, we mask one observed outc
 
 **Decomposition reporting (`decomp_reports`).** `code/reporting/match_outcome_decomposition_results.R` reads the saved decomposition results and produces Table 1b and in-text snippets for province-effect attribution estimates and uncertainty. The table is saved to `output/result_summaries/tables/match_outcome_decomp_results.tex`, and the snippets to `output/result_summaries/snippets/`.
 
-**Private driver-grid preparation (`figure_1a_data_prep`).** `code/data/construct_driver_panel_grid.R` reads private `data/raw_data/riders.csv` and writes `data/processed_data/driver_panel_grid.csv`. The grid records the rectangles needed to display driver observation patterns without exporting individual driver records. This optional stage is not needed when the supplied grid is present.
+**Driver-grid preparation (`figure_1a_data_prep`).** `code/data/construct_driver_panel_grid.R` reads `data/raw_data/riders_synthetic.csv`, or the private `data/raw_data/riders.csv` with `DRIVER_DATA=real`, and writes `data/processed_data/driver_panel_grid.csv`. The grid records the rectangles needed to display driver observation patterns without exporting individual driver records. The script stops if the grid differs from the supplied `data/processed_data/driver_panel_grid_published.csv`.
 
 **Driver figure (`figure_1a`).** `code/reporting/driver_panel_results.R` reads `data/processed_data/driver_panel_grid.csv` and writes Figure 1a to `output/result_summaries/figures/panel_plot_drivers_times.pdf`.
 
-The reporting stages write figures, tables, and in-text snippets under `output/result_summaries/`. The exhibit mapping below gives the exact output filenames and distinguishes outputs reproducible from the supplied data from those requiring VWH access. Paths above are relative to the package root and use the default settings. Setting `DATA_PATH` or `OUTPUT_PATH` replaces the `data/` or `output/` prefix, respectively. Filenames containing analysis settings change when those settings change.
+The reporting stages write figures, tables, and in-text snippets under `output/result_summaries/`. The exhibit mapping below gives the exact output filenames and distinguishes the output whose published version is reproducible from the supplied data from those requiring VWH access. Paths above are relative to the package root and use the default settings. With `VWH_DATA=synthetic`, the VWH stages write to `output/synthetic_vwh/` instead of `output/`, with the same structure and filenames below that directory. Setting `DATA_PATH` or `OUTPUT_PATH` replaces the `data/` or `output/` prefix, respectively. Filenames containing analysis settings change when those settings change.
 
 ### Shared configuration and supporting code
 
-`Makefile` defines the stage dependencies and rerun rules. `config/paper.R` specifies paths, analysis settings, and the random seed. Shared R functions are in `code/lib/`. The shell scripts use `code/jobs/common.sh` to configure execution and record stage completion; `code/jobs/submit_pipeline.sh` submits the selected stages to Slurm, and `code/jobs/init_server.sh` initializes the cluster R environment. `tools/build_replication_archive.R` assembles the distribution archive and is not part of the analysis graph.
+`Makefile` defines the stage dependencies and rerun rules. `config/paper.R` specifies paths, analysis settings, data sources, and the random seed. Shared R functions are in `code/lib/`. The shell scripts use `code/jobs/common.sh` to configure execution and record stage completion; `code/jobs/submit_pipeline.sh` submits the selected stages to Slurm, and `code/jobs/init_server.sh` initializes the cluster R environment. `tools/build_replication_archive.R` assembles the distribution archive and is not part of the analysis graph.
 
 Replication scripts are licensed under MIT; see [LICENSE](LICENSE). APM retains its own MIT notices. The code license does not grant rights to data, numerical plotting inputs, documentation or other third-party material.
 
@@ -113,25 +142,25 @@ The replication commands then run `setup.R` to install the needed R package depe
 
 The distributed README includes an [R package-version appendix](#appendix-r-package-versions) generated from `renv.lock` during archive assembly; the lockfile remains the authoritative dependency record.
 
-Slurm is optional. It is used only for the cluster execution commands below; local execution requires no scheduler. Both execution modes use the same analysis programs and R packages.
+Slurm is optional. It is used only for the cluster execution commands below; local execution requires no scheduler. Both execution modes use the same analysis scripts and R packages.
 
 ### Hardware, runtime and storage
 
-The complete pipeline ran on the same shared computing system, using the software environment described above. The table reports the CPU and memory allocations, time limits, and observed runtimes for each stage. This is a known working configuration, not an established minimum hardware requirement. CPU counts refer to scheduler allocations and need not correspond to physical cores.
+The complete pipeline ran on the same shared computing system, using the software environment described above. The table reports the CPU and memory allocations, time limits, and observed runtimes for each stage on the real and synthetic data. The configured allocations are the same for both. The synthetic-data timings are elapsed Slurm job times, including R startup. For those timings only, evaluations and decomposition were submitted with 64 CPUs and 16 GB of memory instead of the configured allocations to shorten the wait in the job queue. This is a known working configuration, not an established minimum hardware requirement. CPU counts refer to scheduler allocations and need not correspond to physical cores.
 
 Script names below are relative to `code/jobs/` for `.sh` files and `code/slurm/` for `.slurm` files.
 
-| Stage | Shell / Slurm scripts | Requested CPUs | Requested memory | Time limit | Observed elapsed time |
-|---|---|---:|---:|---:|---|
-| Conversion | `conversion{.sh/.slurm}` | 4 | 16 GB | 4 hours | 18 min 40 sec |
-| Clustering / panels | `panels{.sh/.slurm}` | 40 | 50 GB | 24 hours | 4 min 32 sec |
-| Panel reports | `panel_reports{.sh/.slurm}` | 16 | 50 GB | 12 hours | 4 min 38 sec |
-| Evaluations | `evals{.sh/.slurm}` | 250 | 50 GB | 2 days | 9 hr 10 min 26 sec |
-| Evaluation reports | `eval_reports{.sh/.slurm}` | 4 | 16 GB | 2 hours | 27 sec |
-| Decomposition | `decomposition{.sh/.slurm}` | 250 | 50 GB | 2 days | 5 min 37 sec |
-| Decomposition reports | `decomp_reports{.sh/.slurm}` | 4 | 16 GB | 2 hours | 11 sec |
-| Figure 1a | `figure_1a{.sh/.slurm}` | 1 | 4 GB | 30 min | Approximately 1–2 sec |
-| Private grid preparation | `figure_1a_data_prep{.sh/.slurm}` | 4 | 16 GB | 1 hour | Less than 1 sec in the measured R session |
+| Stage | Shell / Slurm scripts | Requested CPUs | Requested memory | Time limit | Observed time, real data | Observed time, synthetic data |
+|---|---|---:|---:|---:|---|---|
+| Conversion | `conversion{.sh/.slurm}` | 4 | 16 GB | 4 hours | 18 min 40 sec | 8 sec |
+| Clustering / panels | `panels{.sh/.slurm}` | 40 | 50 GB | 24 hours | 4 min 32 sec | 29 sec |
+| Panel reports | `panel_reports{.sh/.slurm}` | 16 | 50 GB | 12 hours | 4 min 38 sec | 25 sec |
+| Evaluations | `evals{.sh/.slurm}` | 250 | 50 GB | 2 days | 9 hr 10 min 26 sec | 2 min 49 sec (64 CPUs) |
+| Evaluation reports | `eval_reports{.sh/.slurm}` | 4 | 16 GB | 2 hours | 27 sec | 4 sec |
+| Decomposition | `decomposition{.sh/.slurm}` | 250 | 50 GB | 2 days | 5 min 37 sec | 10 sec (64 CPUs) |
+| Decomposition reports | `decomp_reports{.sh/.slurm}` | 4 | 16 GB | 2 hours | 11 sec | 3 sec |
+| Figure 1a | `figure_1a{.sh/.slurm}` | 1 | 4 GB | 30 min | Approximately 1–2 sec | 9 sec |
+| Figure 1a grid preparation | `figure_1a_data_prep{.sh/.slurm}` | 4 | 16 GB | 1 hour | Less than 1 sec in the measured R session | 5 sec |
 
 The resource requests specify the limits configured for these jobs; we have not measured minimum memory requirements. Local execution is sequential. Under Slurm, independent stages can run concurrently after clustering. Total elapsed time also depends on the job queue, software installation, and hardware.
 
@@ -143,24 +172,34 @@ Run all commands from the package root, the directory containing `Makefile` and 
 
 ### Local execution
 
-1. Request and obtain the VWH inputs (see the [Veneto Workers Histories (VWH)](#veneto-workers-histories-vwh) subsection above for instructions) and put the three `.dta` files in `data/raw_data/`. Leave the supplied grid in `data/processed_data/`.
+1. Request and obtain the VWH inputs (see the [Veneto Workers Histories (VWH)](#veneto-workers-histories-vwh) subsection above for instructions) and put the three `.dta` files in `data/raw_data/`. To run the analysis on the supplied synthetic data instead, skip this step.
 2. Run the VWH pipeline with `APM_MAX_THREADS` set to the number of CPUs available to your run. For example, if you allocate eight CPUs:
 
    ```sh
    APM_MAX_THREADS=8 make vwh-all
    ```
 
-3. Render Figure 1a:
+   To use the synthetic data:
+
+   ```sh
+   APM_MAX_THREADS=8 make vwh-all VWH_DATA=synthetic
+   ```
+
+3. Prepare and render Figure 1a, using the synthetic driver records by default:
 
    ```sh
    make figure_1a
    ```
 
+   Researchers with access to the private `riders.csv` can place it in `data/raw_data/` and run `make figure_1a DRIVER_DATA=real`.
+
+The scripts stop if the files for the selected data source are missing; they never substitute synthetic data for real data. Each stage prints the data source it uses.
+
 The runtime table reports timings with the listed per-stage cluster resource allocations. Make automatically runs setup but standalone environment installation is available with `make setup` or `Rscript setup.R`.
 
 After panel construction, panel reporting, estimator evaluation, and wage decomposition can proceed independently. Each analysis is followed by its reporting stage. Make includes the prerequisites of each requested stage.
 
-The programs write outputs to `output/empirical_results/` and `output/result_summaries/{figures,tables,snippets}/`. Upload the latter directory to the manuscript project with its relative paths intact. Manuscript compilation takes place separately; this package does not require Overleaf access.
+The scripts write outputs to `output/empirical_results/` and `output/result_summaries/{figures,tables,snippets}/`. Upload the latter directory to the manuscript project with its relative paths intact. Manuscript compilation takes place separately; this package does not require Overleaf access.
 
 ### Cluster execution
 
@@ -168,10 +207,10 @@ Place the input data in the same locations described for local execution. The su
 
 ```sh
 make submit-vwh
-make submit-public-figure
+make submit-figure
 ```
 
-The submission program loads `REPLICATION_R_MODULE` (default `R/4.3.0`), installs the required software, and submits stages with Slurm `afterok` dependencies. The Slurm scripts pass the allocated CPU count to the initialization script. Submission returns job identifiers before computation finishes.
+The `VWH_DATA` and `DRIVER_DATA` options apply to these commands as well, for example `make submit-vwh VWH_DATA=synthetic`. The submission script loads `REPLICATION_R_MODULE` (default `R/4.3.0`), installs the required software, and submits stages with Slurm `afterok` dependencies. The Slurm scripts pass the allocated CPU count to the initialization script. Submission returns job identifiers before computation finishes.
 
 Preview the stages without installing packages or submitting jobs:
 
@@ -191,40 +230,27 @@ Each successfully completed stage creates `OUTPUT_PATH/.replication/stamps/<stag
 make vwh-all FORCE=conversion
 make vwh-all FORCE=all
 make eval_reports FORCE=evals
-make figure_1a FORCE=all
 ```
 
-Comma-separated stage names are accepted. Interrupted evaluations can resume from saved batches if panel construction has not been rerun. Forcing evaluation or reconstructing the panels starts evaluation again from the beginning. Completion requires all expected evaluations.
+Comma-separated stage names are accepted. The two Figure 1a stages always run because they take only seconds. Interrupted evaluations can resume from saved batches if panel construction has not been rerun. Forcing evaluation or reconstructing the panels starts evaluation again from the beginning. Completion requires all expected evaluations.
 
-Changes to code, settings, package versions, data contents or missing outputs are not detected automatically. Force the affected stages when those change. Use a separate output directory or force a rebuild when switching datasets.
+Changes to code, settings, package versions, data contents or missing outputs are not detected automatically. Force the affected stages when those change. Real and synthetic VWH runs keep separate files, outputs, and completion records, so switching `VWH_DATA` does not require a rebuild.
 
 Archive outputs before a forced rerun if you need to retain them. Do not overlap runs or submissions against the same paths. There is no active-job registry or automatic backup. Submission writes job IDs to `OUTPUT_PATH/.replication/jobs-<timestamp>-<pid>.tsv` and logs under `OUTPUT_PATH/.replication/logs/`. A submission failure can leave earlier jobs queued; inspect the saved job list and cancel blocked jobs before resubmitting.
 
 ### Random seeds and analysis settings
 
-`config/paper.R` sets the default seed used everywhere in the replication package to `APM_SEED=9001`; `code/lib/env_config.R` parses and validates it. Firm clustering and the 1,000-draw bootstrap receive that seed. Keep the seed, package versions and thread settings fixed when comparing runs.
+`config/paper.R` sets the default seed used everywhere in the replication package to `APM_SEED=9001`; `code/lib/env_config.R` parses and validates it. Firm clustering, the 1,000-draw bootstrap, and the synthetic data scripts receive that seed. Keep the seed, package versions and thread settings fixed when comparing runs.
 
 The default settings are years 1998–2001, two-year periods, model rank 2, a minimum cohort size of 75, and firm cluster counts from 1 to 25. The main analysis uses three firm clusters per province. We cluster firms within provinces before restricting the estimation panel to the largest super cohort of the O³ Algorithm. The evaluation targets the 15 largest cohorts with at least three observed outcomes.
 
-### Private driver-grid preparation
+## List of Outputs and Scripts
 
-This step is unnecessary with the supplied grid and requires access to private `data/raw_data/riders.csv`:
+Figure 1a is reproducible from the synthetic data supplied here. The synthetic VWH data generate every other output listed below, but reproducing the published versions requires VWH access. This table lists only exhibits used in the manuscript. Figure 2 is a TikZ illustration maintained in the manuscript source and requires no replication-package output.
 
-```sh
-make private-figure
-# Cluster alternative:
-make submit-figure
-```
+Names are relative to `output/result_summaries/`, or to `output/synthetic_vwh/result_summaries/` for VWH outputs generated from the synthetic data. `{P}` denotes `start_year=1998_end_year=2001_year_cluster_size=2`, `{S}` denotes `{P}_min_cohort_size=75`, and `{K}` denotes `{S}_k=3`. These are abbreviations in this table only.
 
-Preparation saves the grid before a separate rendering process reads it. Preparation is omitted when the grid already exists, unless `FORCE=figure_1a_data_prep` or `FORCE=all` is supplied to the private target. The public `figure_1a` target reads only the supplied grid.
-
-## List of Outputs and Programs
-
-Only Figure 1a is reproducible from the public data supplied here; the VWH outputs require data access. This table lists only exhibits used in the manuscript. Figure 2 is a TikZ illustration maintained in the manuscript source and requires no replication-package output.
-
-Names are relative to `output/result_summaries/`. `{P}` denotes `start_year=1998_end_year=2001_year_cluster_size=2`, `{S}` denotes `{P}_min_cohort_size=75`, and `{K}` denotes `{S}_k=3`. These are abbreviations in this table only.
-
-| Manuscript reference | Output | Reporting program in `code/reporting/` |
+| Manuscript reference | Output | Reporting script in `code/reporting/` |
 |---|---|---|
 | Figure 1a | `figures/panel_plot_drivers_times.pdf` | `driver_panel_results.R` |
 | Figure 1b | `figures/match_outcome_panel_structure_plot_{K}.pdf` | `construct_clustered_panels_results.R` |
@@ -242,7 +268,7 @@ Upload `result_summaries/` with its structure intact to include them in a new co
 
 ### In-text results
 
-The following inventory locates the numerical results imported into the manuscript text. Locating phrases identify the surrounding prose, with ellipses in place of computed values. Filenames are relative to `output/result_summaries/snippets/`. Repeated uses are listed separately so that each occurrence can be located. All results in this inventory require VWH access.
+The following inventory locates the numerical results imported into the manuscript text. Locating phrases identify the surrounding prose, with ellipses in place of computed values. Filenames are relative to `output/result_summaries/snippets/`. Repeated uses are listed separately so that each occurrence can be located. Reproducing the published values in this inventory requires VWH access; the synthetic data generate the same files with different values.
 
 #### Section 5.1: Setting and Sample Construction
 
@@ -309,9 +335,9 @@ Other empirical statements summarize results displayed in tables or figures rath
 | Section 5.3 | “similarly imprecise estimates” and “the 95% bootstrap confidence interval” | Table 1b |
 | Section 6.2 | “the largest cohort shrinks rapidly” and decreasing shares in the largest terminal super cohort | Figures G.3a–G.3b |
 
-The exhibit mapping above identifies the programs and filenames for these outputs.
+The exhibit mapping above identifies the scripts and filenames for these outputs.
 
-Intermediate estimates in `output/empirical_results/` are `masked_metrics_start_year=1998_end_year=2001_year_cluster_size=2_min_cohort_size=75_k=3.parquet` and `match_outcome_decomp_results.parquet`, generated by the evaluation and decomposition analysis scripts respectively. The reporting programs read these estimates to construct the manuscript outputs; the manuscript does not import them directly.
+Intermediate estimates in `output/empirical_results/` are `masked_metrics_start_year=1998_end_year=2001_year_cluster_size=2_min_cohort_size=75_k=3.parquet` and `match_outcome_decomp_results.parquet`, generated by the evaluation and decomposition analysis scripts respectively. The reporting scripts read these estimates to construct the manuscript outputs; the manuscript does not import them directly.
 
 ## References
 
@@ -323,7 +349,7 @@ Intermediate estimates in `output/empirical_results/` are `masked_metrics_start_
 
 ## Archive assembly for authors
 
-With the approved figure 1a grid data present as `data/processed_data/driver_panel_grid.csv`, run:
+Git does not track any data files. With `data/processed_data/driver_panel_grid_published.csv` present, run `make synthetic-data` if the synthetic files are absent. Then run:
 
 ```sh
 make archive
@@ -331,4 +357,4 @@ make archive
 
 This target runs setup and then `tools/build_replication_archive.R` to build the replication package `.zip` file.
 
-Packaging additionally requires Pandoc, pdfLaTeX and the system `zip` utility; these are not required for analysis. The builder generates a top-level `README.pdf` from this Markdown file as well. The archive program reads the file list in `tools/public_files.txt`, verifies the APM checksum, and writes ZIP/tar archives and file checksums under `dist/`.
+Packaging additionally requires Pandoc, pdfLaTeX and the system `zip` utility; these are not required for analysis. The builder generates a top-level `README.pdf` from this Markdown file as well. The archive script reads the file list in `tools/public_files.txt`, verifies the APM checksum, and writes ZIP/tar archives and file checksums under `dist/`.

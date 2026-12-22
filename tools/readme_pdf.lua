@@ -23,12 +23,14 @@ function Table(element)
   end
   if first_header and pandoc.utils.stringify(first_header) == 'Package' then
     widths = {0.21, 0.1233, 0.21, 0.1233, 0.21, 0.1234}
+  elseif element.colspecs and #element.colspecs == 7 or element.widths and #element.widths == 7 then
+    widths = {0.16, 0.25, 0.11, 0.12, 0.10, 0.13, 0.13}
   end
-  if element.colspecs and #element.colspecs == 6 then
+  if element.colspecs and #element.colspecs == #widths then
     for index, width in ipairs(widths) do
       element.colspecs[index][2] = width
     end
-  elseif element.widths and #element.widths == 6 then
+  elseif element.widths and #element.widths == #widths then
     element.widths = widths
   end
   return element

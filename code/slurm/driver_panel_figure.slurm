@@ -14,4 +14,4 @@ if [[ ! -f Makefile ]]; then
   exit 1
 fi
 source code/jobs/init_server.sh "${SLURM_CPUS_PER_TASK:?}"
-exec make private-figure "$@"
+exec make figure_1a "$@"
