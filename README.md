@@ -16,7 +16,7 @@ The individual driver records underlying Figure 1a cannot be shared. We instead 
 
 VWH is derived from Italian social security (INPS) records covering people who ever lived or worked in any of Veneto's seven provinces during 1975–2001. Records identify worker–firm–year employment, weeks worked and total pay. The dataset was developed by the Economics Department at Università Ca’ Foscari Venezia under the supervision of Giuseppe Tattara.
 
-The underlying VWH records cannot be distributed with this package. Researchers wishing to replicate the analysis should request them through the [Fondazione Rodolfo Debenedetti (FRDB) VWH access page](https://www.frdb.org/en/dati/dati-inps-carriere-lavorative-in-veneto/) and follow the provider's current application instructions and access conditions.
+The underlying VWH records cannot be distributed with this package. Researchers wishing to replicate the analysis should request access through the [Fondazione Rodolfo Debenedetti (FRDB) VWH access page](https://www.frdb.org/en/dati/dati-inps-carriere-lavorative-in-veneto/). Specifically, researchers should follow the instructions under the "Access to the data" section at the bottom of the page: fill out and sign the [FRDB VWH data access form](https://www.frdb.org/wp-content/uploads/2015/03/Access-to-VWH-dataset-1.pdf) and email it to [info@frdb.org](mailto:info@frdb.org). In our experience, once we submitted our signed form via email along with an explanation of who we were and why we wanted to use the data, the request was approved within a few days.
 
 Obtain `contr.dta` (job spells), `anagr.dta` (worker demographics) and `azien.dta` (employer information), and place them in `data/raw_data/`. The conversion stage described below reads these files directly; Stata is not needed.
 
@@ -143,7 +143,7 @@ Run all commands from the package root, the directory containing `Makefile` and 
 
 ### Local execution
 
-1. Obtain the VWH inputs and put the three `.dta` files in `data/raw_data/`. Leave the supplied grid in `data/processed_data/`.
+1. Request and obtain the VWH inputs (see the [Veneto Workers Histories (VWH)](#veneto-workers-histories-vwh) subsection above for instructions) and put the three `.dta` files in `data/raw_data/`. Leave the supplied grid in `data/processed_data/`.
 2. Run the VWH pipeline with `APM_MAX_THREADS` set to the number of CPUs available to your run. For example, if you allocate eight CPUs:
 
    ```sh
