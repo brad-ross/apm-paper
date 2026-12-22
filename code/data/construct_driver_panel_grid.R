@@ -1,23 +1,25 @@
-# Private, explicitly requested preparation step; public rendering never sources it.
+# Construct the Figure 1a grid from real or synthetic driver records (DRIVER_DATA).
 source("code/lib/get_io_paths.R")
 source("code/lib/driver_panel_helpers.R")
 
-input_path <- file.path(RAW_DATA_PATH, "riders.csv")
+input_path <- file.path(RAW_DATA_PATH, data_file_name("riders", "csv", Sys.getenv("DRIVER_DATA")))
+published_path <- file.path(PROCESSED_DATA_PATH, "driver_panel_grid_published.csv")
 if (!file.exists(input_path)) {
-  stop("Private Figure 1a preparation requires riders.csv in RAW_DATA_PATH.",
-       call. = FALSE)
+  stop("Missing driver records: ", input_path, ". The real riders.csv is private; ",
+       "set DRIVER_DATA=synthetic to use the supplied riders_synthetic.csv.", call. = FALSE)
 }
+if (!file.exists(published_path)) stop("Missing published Figure 1a grid: ", published_path, call. = FALSE)
 required_columns <- c("rider_id", "first_week_in_panel_dateweek_id", "began_active_week_id")
 # Read identifiers as strings, and never write or print them.
 drivers <- read.csv(input_path, colClasses = "character", check.names = FALSE, na.strings = c("", "NA"))
 if (!all(required_columns %in% names(drivers))) {
-  stop("Private riders.csv is missing required Figure 1a columns.", call. = FALSE)
+  stop("Driver records are missing required Figure 1a columns.", call. = FALSE)
 }
 drivers <- drivers[required_columns]
 drivers <- drivers[complete.cases(drivers), , drop = FALSE]
 if (!nrow(drivers)) stop("No complete driver records for Figure 1a.", call. = FALSE)
 if (any(!nzchar(trimws(drivers$rider_id)))) {
-  stop("Private riders.csv contains an empty driver identifier.", call. = FALSE)
+  stop("Driver records contain an empty driver identifier.", call. = FALSE)
 }
 first_week <- suppressWarnings(as.numeric(drivers$first_week_in_panel_dateweek_id))
 treatment_week <- suppressWarnings(as.numeric(drivers$began_active_week_id))
@@ -29,7 +31,7 @@ if (any(!is.finite(first_week) | !is.finite(treatment_week)) ||
 drivers <- unique(data.frame(rider_id = drivers$rider_id,
                              first_week = first_week, treatment_week = treatment_week))
 if (anyDuplicated(drivers$rider_id)) {
-  stop("A driver has conflicting entry/treatment cohorts; resolve private input.",
+  stop("A driver has conflicting entry/treatment cohorts; resolve the input.",
        call. = FALSE)
 }
 # Historical str_pad(width = 2) plus arrange(cohort) sets the vertical order.
@@ -56,6 +58,9 @@ grid <- data.frame(xmin = pmin(cohorts$first_week, cohorts$treatment_week) - til
                    ymin = c(0, head(last_row, -1)) + 0.5,
                    ymax = last_row + 0.5)
 validate_driver_panel_grid(grid)
+if (!isTRUE(all.equal(grid, read.csv(published_path), tolerance = 0, check.attributes = FALSE))) {
+  stop("The grid built from ", input_path, " differs from the published Figure 1a grid.", call. = FALSE)
+}
 grid_path <- file.path(PROCESSED_DATA_PATH, "driver_panel_grid.csv")
 write.csv(grid, grid_path, row.names = FALSE)
-message("Saved Figure 1a cohort rectangles to ", grid_path)
+message("Saved Figure 1a cohort rectangles from ", basename(input_path), " to ", grid_path, "; they match the published grid.")

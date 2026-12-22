@@ -47,7 +47,7 @@ for (prov in unique(avg_weekly_earn_by_firm_year$province)) {
 }
 
 write_parquet(firm_clusters, file.path(PROCESSED_DATA_PATH, 
-    str_glue("firm_clusters_start_year={FIRST_YEAR}_end_year={LAST_YEAR}_year_cluster_size={YEAR_CLUSTER_SIZE}.parquet")))
+    vwh_file_name(str_glue("firm_clusters_start_year={FIRST_YEAR}_end_year={LAST_YEAR}_year_cluster_size={YEAR_CLUSTER_SIZE}"))))
 
 panels_with_clustered_outcomes <- avg_weekly_earn_by_firm_year |>
     .to_arrow_dataset() |>
@@ -71,6 +71,6 @@ panels_with_clustered_outcomes <- panels_with_clustered_outcomes |>
     collect()
 
 write_parquet(panels_with_clustered_outcomes, file.path(PROCESSED_DATA_PATH, 
-    str_glue("panels_with_clustered_outcomes_start_year={FIRST_YEAR}_end_year={LAST_YEAR}_year_cluster_size={YEAR_CLUSTER_SIZE}_max_rank={MAX_RANK}.parquet")))
+    vwh_file_name(str_glue("panels_with_clustered_outcomes_start_year={FIRST_YEAR}_end_year={LAST_YEAR}_year_cluster_size={YEAR_CLUSTER_SIZE}_max_rank={MAX_RANK}"))))
 
 print(str_glue("Clustered panels saved to {PROCESSED_DATA_PATH}"))

@@ -17,12 +17,14 @@ while (($#)); do
 done
 case "$target" in
   vwh-all|conversion|panels|panel_reports|evals|eval_reports|decomposition|decomp_reports) ;;
-  private-figure|figure_1a_data_prep|figure_1a) ;;
+  figure_1a_data_prep|figure_1a) ;;
   *) echo "Unknown target: $target" >&2; exit 1 ;;
 esac
 export DATA_PATH="${DATA_PATH:-$root/data}"
 export OUTPUT_PATH="${OUTPUT_PATH:-$root/output}"
 export REPLICATION_LIBRARY="${REPLICATION_LIBRARY:-$root/.replication/library}"
+export DRIVER_DATA="${DRIVER_DATA:-synthetic}"
+export VWH_DATA="${VWH_DATA:-real}"
 # Planning does not install packages, execute science, or contact Slurm.
 plan=$(make --no-print-directory -n -s PLAN=1 FORCE="$force" "$target" | sed -n 's/^: //p')
 if $dry_run; then printf '%s\n' "$plan"; exit 0; fi
@@ -35,9 +37,6 @@ record="$OUTPUT_PATH/.replication/jobs-$(date -u +%Y%m%dT%H%M%SZ)-$$.tsv"
 declare -A ids=()
 while read -r stage dependencies; do
   [[ -n "$stage" ]] || continue
-  # Public rendering has no private dependency. A queued private preparation
-  # supplies that dependency only in this explicit private submission.
-  if [[ "$stage" == figure_1a && -n "${ids[figure_1a_data_prep]:-}" ]]; then dependencies=figure_1a_data_prep; fi
   dep_ids=()
   for dep in $dependencies; do
     [[ -z "${ids[$dep]:-}" ]] || dep_ids+=("${ids[$dep]}")

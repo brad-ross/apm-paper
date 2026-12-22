@@ -1,20 +1,18 @@
-# Public Figure 1a rendering: its only data input is the supplied plotting grid.
+# Render Figure 1a from the grid written by construct_driver_panel_grid.R.
 source("code/lib/get_io_paths.R")
 source("code/lib/driver_panel_helpers.R")
 
 grid_path <- file.path(PROCESSED_DATA_PATH, "driver_panel_grid.csv")
 if (!file.exists(grid_path)) {
-  stop("Incomplete replication package: missing Figure 1a plotting grid at ",
-       grid_path, ". Restore the supplied data/processed_data/driver_panel_grid.csv; ",
-       "public rendering does not regenerate it from private records.", call. = FALSE)
+  stop("Missing Figure 1a plotting grid at ", grid_path, ". Run make figure_1a to build it.", call. = FALSE)
 }
 grid <- tryCatch(read.csv(grid_path, check.names = FALSE), error = function(e) {
-  stop("Invalid Figure 1a plotting grid: cannot read CSV. Restore the supplied ",
-       "data/processed_data/driver_panel_grid.csv.", call. = FALSE)
+  stop("Invalid Figure 1a plotting grid: cannot read CSV. Rebuild it with make figure_1a.",
+       call. = FALSE)
 })
 validate_driver_panel_grid(grid)
 if (!requireNamespace("ggplot2", quietly = TRUE)) {
-  stop("Figure 1a rendering requires ggplot2; run the public figure setup.", call. = FALSE)
+  stop("Figure 1a rendering requires ggplot2; run make setup.", call. = FALSE)
 }
 panel_plot <- ggplot2::ggplot(grid) +
   ggplot2::theme_test() +

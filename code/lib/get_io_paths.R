@@ -36,3 +36,11 @@ SNIPPETS_PATH = file.path(Sys.getenv("OUTPUT_PATH"), "result_summaries", "snippe
 if (!dir.exists(SNIPPETS_PATH)) {
   dir.create(SNIPPETS_PATH, recursive = TRUE)
 }
+
+# Input names differ between real and synthetic data; the programs do not.
+data_file_name <- function(stem, extension, source) {
+  paste0(stem, if (source == "synthetic") "_synthetic", ".", extension)
+}
+vwh_file_name <- function(stem, extension = "parquet") {
+  data_file_name(stem, extension, Sys.getenv("VWH_DATA"))
+}

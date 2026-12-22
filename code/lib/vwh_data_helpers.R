@@ -19,7 +19,7 @@ VENETO_PROVINCES <- c("BL", "PD", "RO", "TV", "VE", "VR", "VI")
 
 # Read raw earnings as Arrow-backed query or tibble
 read_raw_earnings_data <- function(collect = FALSE) {
-  ds <- arrow::open_dataset(file.path(RAW_DATA_PATH, "earnings.parquet")) |>
+  ds <- arrow::open_dataset(file.path(RAW_DATA_PATH, vwh_file_name("earnings"))) |>
     transmute(
       worker     = arrow::cast(cod_pgr, arrow::int64()),
       firm       = arrow::cast(matr_az, arrow::int64()),
@@ -39,7 +39,7 @@ read_raw_earnings_data <- function(collect = FALSE) {
 
 # Read raw firm data as Arrow-backed query or tibble
 read_raw_firm_data <- function(collect = FALSE) {
-  ds <- arrow::open_dataset(file.path(RAW_DATA_PATH, "firms.parquet")) |>
+  ds <- arrow::open_dataset(file.path(RAW_DATA_PATH, vwh_file_name("firms"))) |>
     transmute(
       firm          = arrow::cast(matr_az, arrow::int64()),
       postal_code   = arrow::cast(cap, arrow::int64()),
